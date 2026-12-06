@@ -1,16 +1,13 @@
-use std::{collections::HashMap, io::Read, net::{IpAddr, TcpListener, TcpStream}};
-use crate::{packet::PacketStructure, tcphandler::protocol::TcpHandlerProtocolData};
+use std::{collections::HashMap, io::Read, net::{IpAddr, SocketAddr, TcpListener, TcpStream}};
+use crate::{packet::PacketStructure, tcphandler::protocol::{ProtocolVersion, TcpHandlerProtocolData}};
 
 mod protocol;
 
-// mod buffer;
-
-#[derive(Debug)]
 pub struct TcpHandler {
   addr: IpAddr,
   listener: TcpListener,
   known_packet_types: HashMap<String, PacketStructure>, // registered packet types
-  protocol_data: TcpHandlerProtocolData
+  protocol: TcpHandlerProtocolData
 }
 
 impl TcpHandler {
@@ -23,7 +20,7 @@ impl TcpHandler {
       addr,
       listener,
       known_packet_types: HashMap::with_capacity(16),
-      protocol_data: TcpHandlerProtocolData::new()
+      protocol: TcpHandlerProtocolData::new()
     })
   }
 }
@@ -54,6 +51,19 @@ impl TcpHandler {
 
     log::trace!("new tcp connection {peer_addr} estabilished successfully");
 
+    let protocol_version = self.check_protocol_version(&mut socket, &peer_addr)?;
+
+    let protocol = self.protocol.get_instance(protocol_version)
+      .ok_or(std::io::Error::from(std::io::ErrorKind::Unsupported))?;
+
+    Ok(())
+  }
+
+  fn check_protocol_version(
+    &self,
+    socket: &mut TcpStream,
+    peer_addr: &SocketAddr
+  ) -> std::io::Result<ProtocolVersion> {
     // начальный первый байт всегда уходит под версию протокола
     // што обеспечиваем нам где-то ну где-то примерно ближе к 256-1 (-1 уходит потомушто 0 как версию использовать кринж ик) возможным версиям
     // што очевидно много ദ്ദി˙∇˙)ว очень 
@@ -62,11 +72,13 @@ impl TcpHandler {
 
     let protocol_version = u8::from(protocol_version_buf[0]);
 
-    if !self.protocol_data.is_protocol_supported(protocol_version) {
+    if !self.protocol.is_protocol_supported(protocol_version) {
       // todo close connection with error
-      log::error!("connection {peer_addr} failed: protocol versionh '{protocol_version}' unsupported")
+      log::error!("connection {peer_addr} failed: protocol versionh '{protocol_version}' unsupported");
+
+      return Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
     }
 
-    Ok(())
+    Ok(protocol_version)
   }
 }

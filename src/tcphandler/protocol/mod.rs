@@ -1,7 +1,5 @@
 mod proto1;
 
-// todo Protocol (TcpuuProtocol) trait
-
 pub use proto1::TcpuuProtocolV1;
 
 // сколько байтов уходит под
@@ -9,13 +7,18 @@ pub use proto1::TcpuuProtocolV1;
 pub type ProtocolVersion = u8;
 
 // чото типа конфига
-pub const STABLE_PROTOCOL_VERSION: ProtocolVersion = 1;
-pub const SUPPORTED_PROTOCOL_VERSIONS: [u8; 1] = [1];
 
-#[derive(Debug, Clone)]
+// current primary protocol
+pub const STABLE_PROTOCOL_VERSION: ProtocolVersion = 1;
+pub static SUPPORTED_PROTOCOL_LIST: [&'static dyn TcpuuProtocol; 1] = [
+  &TcpuuProtocolV1
+];
+
+#[derive(Clone)]
 pub struct TcpHandlerProtocolData {
   current_protocol_version: ProtocolVersion,
-  supported_procotol_versions: &'static [u8]
+  supported_procotol_versions: Vec<u8>,
+  supported_protocols: &'static [&'static dyn TcpuuProtocol] // ❍⩊❍
 }
 
 // constructor
@@ -23,9 +26,15 @@ impl TcpHandlerProtocolData {
   #[inline]
   #[must_use] // ⚞^◕⩊◕^⚟
   pub fn new() -> Self {
-    Self {
+    let supported_protocols = &SUPPORTED_PROTOCOL_LIST;
+    let supported_procotol_versions = supported_protocols.iter()
+      .map(|a| a.version())
+      .collect();
+
+      Self {
       current_protocol_version: STABLE_PROTOCOL_VERSION,
-      supported_procotol_versions: &SUPPORTED_PROTOCOL_VERSIONS
+      supported_procotol_versions,
+      supported_protocols
     }
   }
 }
@@ -38,8 +47,13 @@ impl TcpHandlerProtocolData {
   }
 
   #[inline]
-  pub fn supported_procotol_versions<'a>(&'a self) -> &'a [u8] { // а разрабам не обязательно знать што это статик ну тип
-    self.supported_procotol_versions // ну оно по лайфтайму статик очевидно что оно покроет 'a
+  pub fn supported_procotol_versions(&self) -> &[u8] {
+    &self.supported_procotol_versions
+  }
+
+  pub fn get_instance(&self, protocol_version: ProtocolVersion) -> Option<&&dyn TcpuuProtocol> {
+    self.supported_protocols.iter()
+      .find(|p| p.version() == protocol_version)
   }
 }
 
@@ -48,4 +62,9 @@ impl TcpHandlerProtocolData {
   pub fn is_protocol_supported(&self, version: ProtocolVersion) -> bool {
     self.supported_procotol_versions.contains(&version)
   }
+}
+
+// todo Protocol (TcpuuProtocol) trait
+pub trait TcpuuProtocol: Sync {
+  fn version(&self) -> ProtocolVersion;
 }
