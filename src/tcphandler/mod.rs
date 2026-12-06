@@ -28,10 +28,10 @@ impl TcpHandler {
 impl TcpHandler {
   pub fn register_packet_type(
     &mut self,
-    packet_name: String,
+    packet_name: &str,
     packet_structure: PacketStructure
   ) -> Option<PacketStructure> {
-    self.known_packet_types.insert(packet_name, packet_structure)
+    self.known_packet_types.insert(packet_name.to_string(), packet_structure)
   }
 }
 
@@ -56,9 +56,12 @@ impl TcpHandler {
     let protocol = self.protocol.get_instance(protocol_version)
       .ok_or(std::io::Error::from(std::io::ErrorKind::Unsupported))?;
 
+    log::trace!("client {peer_addr} using protocol version {protocol_version}");
+
     Ok(())
   }
 
+  // 
   fn check_protocol_version(
     &self,
     socket: &mut TcpStream,
@@ -74,7 +77,7 @@ impl TcpHandler {
 
     if !self.protocol.is_protocol_supported(protocol_version) {
       // todo close connection with error
-      log::error!("connection {peer_addr} failed: protocol versionh '{protocol_version}' unsupported");
+      log::error!("connection {peer_addr} failed: protocol version '{protocol_version}' unsupported");
 
       return Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
     }

@@ -9,7 +9,7 @@ fn main() -> anyhow::Result<()> {
   env_logger::init();
 
   let args = std::env::args().collect::<Vec<String>>();
-  let port = args.get(0)
+  let port = args.get(1)
     .context(anyhow!("server listener port (#1 argument) not provided"))?
     .parse::<u16>()
     .map_err(|e| anyhow!("invalid server listener port argument #1: {e}"))?;
@@ -18,11 +18,13 @@ fn main() -> anyhow::Result<()> {
   let mut server_instance = TcpHandler::new(ip, port)?;
 
   //
-  let packet_type = PacketStructureBuilder::new()
+  let example_packet_type = PacketStructureBuilder::new()
     .field("name", PacketFieldType::String, true)
     .build();
 
-  dbg!(&packet_type);
+  log::debug!("example_packet_type = {example_packet_type:?}");
+
+  server_instance.register_packet_type("ExamplePacket", example_packet_type);
 
   loop {
     if let Err(err) = server_instance.serve() {
