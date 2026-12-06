@@ -1,13 +1,15 @@
-use std::{collections::HashMap, io::Read, net::{IpAddr, SocketAddr, TcpListener, TcpStream}};
-use crate::{packet::PacketStructure, tcphandler::protocol::{ProtocolVersion, TcpHandlerProtocolData}};
+use std::{io::Read, net::{IpAddr, SocketAddr, TcpListener, TcpStream}};
+use crate::{packet::{Packet, TcpPacketReader, PacketStructure}, tcphandler::protocol::{ProtocolVersion, TcpHandlerProtocolData}};
 
 mod protocol;
+
+pub(crate) use protocol::TcpuuProtocol;
 
 pub struct TcpHandler {
   addr: IpAddr,
   listener: TcpListener,
-  known_packet_types: HashMap<String, PacketStructure>, // registered packet types
-  protocol: TcpHandlerProtocolData
+  protocol: TcpHandlerProtocolData,
+  reader: TcpPacketReader
 }
 
 impl TcpHandler {
@@ -19,25 +21,31 @@ impl TcpHandler {
     Ok(Self {
       addr,
       listener,
-      known_packet_types: HashMap::with_capacity(16),
-      protocol: TcpHandlerProtocolData::new()
+      protocol: TcpHandlerProtocolData::new(),
+      reader: TcpPacketReader::new()
     })
   }
 }
 
 impl TcpHandler {
+  #[inline]
   pub fn register_packet_type(
     &mut self,
     packet_name: &str,
     packet_structure: PacketStructure
   ) -> Option<PacketStructure> {
-    self.known_packet_types.insert(packet_name.to_string(), packet_structure)
+    self.reader.register_packet_type(packet_name, packet_structure)
+  }
+
+  #[inline]
+  pub fn get_packet_type(&self, packet_name: &str) -> Option<&PacketStructure> {
+    self.reader.get_packet_type(packet_name)
   }
 }
 
 impl TcpHandler {
   #[inline]
-  pub fn serve(&mut self) -> std::io::Result<()> {
+  pub fn serve(&mut self) -> std::io::Result<Packet> {
     match self.listener.accept() {
       Ok((socket, _)) => self.handle_connection(socket),
       Err(e) => Err(e)
@@ -46,19 +54,21 @@ impl TcpHandler {
 }
 
 impl TcpHandler {
-  fn handle_connection(&mut self, mut socket: TcpStream) -> std::io::Result<()> {
+  fn handle_connection(&mut self, mut socket: TcpStream) -> std::io::Result<Packet> {
     let peer_addr = socket.peer_addr()?;
 
     log::trace!("new tcp connection {peer_addr} estabilished successfully");
 
-    let protocol_version = self.check_protocol_version(&mut socket, &peer_addr)?;
-
-    let protocol = self.protocol.get_instance(protocol_version)
-      .ok_or(std::io::Error::from(std::io::ErrorKind::Unsupported))?;
+    let protocol_version = self.check_protocol_version(&mut socket, &peer_addr)?; // todo сделать сдвиг на 1 байт вправо ибо мы ну прочитали уже 1 байт ну бля
 
     log::trace!("client {peer_addr} using protocol version {protocol_version}");
 
-    Ok(())
+    let protocol = *self.protocol.get_instance(protocol_version)
+      .ok_or(std::io::Error::from(std::io::ErrorKind::Unsupported))?;
+
+    let packet = self.reader.read(protocol, socket)?;
+
+    Ok(packet)
   }
 
   // 

@@ -31,7 +31,7 @@ impl TcpHandlerProtocolData {
       .map(|a| a.version())
       .collect();
 
-      Self {
+    Self {
       current_protocol_version: STABLE_PROTOCOL_VERSION,
       supported_procotol_versions,
       supported_protocols
@@ -67,4 +67,11 @@ impl TcpHandlerProtocolData {
 // todo Protocol (TcpuuProtocol) trait
 pub trait TcpuuProtocol: Sync {
   fn version(&self) -> ProtocolVersion;
+
+  /// Reads bytes of `TcpStream` and tries to find name of the packet client sent
+  /// 
+  /// ## Important
+  /// You've got only ~1024 bytes to read, if you unable to find [null-terminator]() byte you should return error. \
+  /// Obviously
+  fn serialize_packet_name(&self, bytes: &[u8]) -> std::io::Result<String>;
 }

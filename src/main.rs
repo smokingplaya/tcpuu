@@ -24,12 +24,20 @@ fn main() -> anyhow::Result<()> {
 
   log::debug!("example_packet_type = {example_packet_type:?}");
 
-  server_instance.register_packet_type("ExamplePacket", example_packet_type);
+  server_instance.register_packet_type("SacredPacket", example_packet_type);
 
   loop {
-    if let Err(err) = server_instance.serve() {
-      log::error!("TcpHandler runtime error: {err}");
-      continue;
+    let packet = match server_instance.serve() {
+      Ok(packet) => packet,
+      Err(err) => {
+        log::error!("TcpHandler runtime error: {err}");
+        continue
+      }
+    };
+
+    match packet.name().as_str() {
+      "SacredPacket" => {},
+      _ => unreachable!()
     }
   }
 }
