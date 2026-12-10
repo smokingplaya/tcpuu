@@ -3,7 +3,7 @@ use crate::{packet::{Packet, TcpPacketReader, PacketStructure}, tcphandler::prot
 
 mod protocol;
 
-pub(crate) use protocol::TcpuuProtocol;
+pub(crate) use protocol::JunkXProtocol;
 
 pub struct TcpHandler {
   addr: IpAddr,

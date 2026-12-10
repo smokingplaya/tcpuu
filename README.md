@@ -1,1 +1,1 @@
-tcpuu is a high-level library for TCP handling
+junx is a high-level library for TCP handling

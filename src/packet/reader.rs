@@ -1,5 +1,5 @@
 use std::{collections::HashMap, io::Read, net::TcpStream, ops::ControlFlow};
-use crate::{packet::{Packet, PacketStructure}, tcphandler::TcpuuProtocol};
+use crate::{packet::{Packet, PacketStructure}, tcphandler::JunkXProtocol};
 
 pub const TCP_PACKET_SIZE: usize = 1024;
 
@@ -58,12 +58,14 @@ impl TcpPacketReader {
 impl TcpPacketReader {
   pub fn read(
     &mut self,
-    protocol: &dyn TcpuuProtocol,
+    protocol: &dyn JunkXProtocol,
     mut stream: TcpStream
   ) -> std::io::Result<Packet> {
-    // iknowwhatimdoing Ltd. ( ͠° ͟ʖ ͡°)
     let result_packet;
     let mut packet_name = None;
+
+    self.buffer_len = 0;
+    self.shared_buffer.clear();
 
     loop {
       self.read_chunk(&mut stream)?;
@@ -74,7 +76,7 @@ impl TcpPacketReader {
 
       let name = packet_name.as_ref().unwrap();
 
-      log::trace!("readed packet name '{name}' from client {}", stream.peer_addr()?);
+      log::trace!("client {} sended message '{name}'", stream.peer_addr()?);
 
       let packet_struct = self.get_packet_type(name)
         .ok_or(std::io::Error::from(std::io::ErrorKind::Unsupported))?;
@@ -94,9 +96,12 @@ impl TcpPacketReader {
 }
 
 impl TcpPacketReader {
+  // ▶︎ •၊၊||၊|။||||| 0:10
   fn read_chunk(&mut self, stream: &mut TcpStream) -> std::io::Result<()> {
+    // iknowwhatimdoing Ltd. ( ͠° ͟ʖ ͡°)
     // self.buffer.fill(0); ( ͡• _•) поц мы перетираем байты и меняем buffer_len на актуальный так што это лишние операции
     self.buffer_len = stream.read(&mut self.buffer)?;
+    self.shared_buffer.extend_from_slice(&self.buffer[..self.buffer_len]);
 
     Ok(())
   }

@@ -7,7 +7,7 @@ pub use builder::PacketStructureBuilder;
 pub use reader::TcpPacketReader;
 
 use std::{collections::BTreeMap, net::TcpStream, ops::ControlFlow};
-use crate::tcphandler::TcpuuProtocol;
+use crate::tcphandler::JunkXProtocol;
 
 pub struct Packet {
   name: String,
@@ -50,7 +50,7 @@ impl PacketStructure {
 }
 
 impl PacketStructure {
-  pub fn serialize(&self, protocol: &dyn TcpuuProtocol, buffer: &[u8], buffer_actual_len: usize) -> ControlFlow<Packet> {
+  pub fn serialize(&self, protocol: &dyn JunkXProtocol, buffer: &[u8], buffer_actual_len: usize) -> ControlFlow<Packet> {
     todo!()
   }
 }

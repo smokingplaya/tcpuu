@@ -1,8 +1,8 @@
-use crate::tcphandler::protocol::{ProtocolVersion, TcpuuProtocol};
+use crate::tcphandler::protocol::{ProtocolVersion, JunkXProtocol};
 
-pub struct TcpuuProtocolV1;
+pub struct JunkXProtocolV1;
 
-impl TcpuuProtocol for TcpuuProtocolV1 {
+impl JunkXProtocol for JunkXProtocolV1 {
   #[inline]
   fn version(&self) -> ProtocolVersion {
     1

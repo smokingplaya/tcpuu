@@ -1,6 +1,6 @@
 mod proto1;
 
-pub use proto1::TcpuuProtocolV1;
+pub use proto1::JunkXProtocolV1;
 
 // сколько байтов уходит под
 // обеспечивает 2^8 - 1 возможных вариаций версий, оч много крч
@@ -10,15 +10,15 @@ pub type ProtocolVersion = u8;
 
 // current primary protocol
 pub const STABLE_PROTOCOL_VERSION: ProtocolVersion = 1;
-pub static SUPPORTED_PROTOCOL_LIST: [&'static dyn TcpuuProtocol; 1] = [
-  &TcpuuProtocolV1
+pub static SUPPORTED_PROTOCOL_LIST: [&'static dyn JunkXProtocol; 1] = [
+  &JunkXProtocolV1
 ];
 
 #[derive(Clone)]
 pub struct TcpHandlerProtocolData {
   current_protocol_version: ProtocolVersion,
   supported_procotol_versions: Vec<u8>,
-  supported_protocols: &'static [&'static dyn TcpuuProtocol] // ❍⩊❍
+  supported_protocols: &'static [&'static dyn JunkXProtocol] // ❍⩊❍
 }
 
 // constructor
@@ -51,7 +51,7 @@ impl TcpHandlerProtocolData {
     &self.supported_procotol_versions
   }
 
-  pub fn get_instance(&self, protocol_version: ProtocolVersion) -> Option<&&dyn TcpuuProtocol> {
+  pub fn get_instance(&self, protocol_version: ProtocolVersion) -> Option<&&dyn JunkXProtocol> {
     self.supported_protocols.iter()
       .find(|p| p.version() == protocol_version)
   }
@@ -64,8 +64,7 @@ impl TcpHandlerProtocolData {
   }
 }
 
-// todo Protocol (TcpuuProtocol) trait
-pub trait TcpuuProtocol: Sync {
+pub trait JunkXProtocol: Sync {
   fn version(&self) -> ProtocolVersion;
 
   /// Reads bytes of `TcpStream` and tries to find name of the packet client sent
